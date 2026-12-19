@@ -1,0 +1,26 @@
+backup -> D:\hyxww\我的大学\学习为本\class_python\project2\outputs\backup\portrait-inpainting.ipynb
+cell layout:
+  17 markdown  '## 5. 实现你的修复方法\n\n请在这里添加方法说明、实现代码与实验'
+  18 markdown  '### 5.1 我用的方法：RePaint——每一步都把可见像素“拼'
+  19 code      '"""RePaint 风格的人像修复：在预训练无条件扩散模型的采样循'
+  20 code      '"""评价指标：只在这里比较“修复结果”和“参考图 / 输入图”。\n'
+  21 code      '# 接在第 4 节之后：用上面定义的 RePaint 代码修复第一个'
+  22 markdown  '### 5.2 同一遮挡、不同随机种子\n\n输入、掩码和其余配置都不变'
+  23 code      'seed_results = {1000: prediction}\n'
+  24 markdown  '### 5.3 批量实验与汇总结果\n\n完整实验由 `run_expe'
+  25 code      'import json\nfrom PIL import Image '
+  26 markdown  '### 报告中需要讨论的问题\n\n请结合自己的方法和实际结果回答以下问'
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+setup: executing existing cells 2,4,6,8,10 silently ...
+setup done
+executing 5.1 implementation (repaint.py) ...
+  5.1 implementation (repaint.py) done in 0.1s, outputs=[]
+executing 5.1 evaluation (evaluation.py) ...
+  5.1 evaluation (evaluation.py) done in 0.1s, outputs=[]
+executing 5.1 demo ...
+  5.1 demo done in 34.8s, outputs=['stream', 'display_data']
+executing 5.2 seeds ...
+  5.2 seeds done in 103.7s, outputs=['stream', 'display_data']
+executing 5.3 results ...
+  5.3 results done in 1.4s, outputs=['stream', 'display_data', 'display_data', 'display_data', 'display_data', 'display_data']
+notebook updated: D:\hyxww\我的大学\学习为本\class_python\project2\portrait-inpainting.ipynb

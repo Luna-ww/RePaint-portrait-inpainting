@@ -1,0 +1,42 @@
+Loading notebook environment ...
+Device: cuda
+NVIDIA GeForce RTX 5070 Laptop GPU
+Project: D:\hyxww\我的大学\学习为本\class_python\project2 
+Weights: D:\hyxww\我的大学\学习为本\class_python\project2\weights\celeba256_250000.pt 
+Output: D:\hyxww\我的大学\学习为本\class_python\project2\outputs
+Parameters: 552814086
+Device: cuda | steps: 250
+[skip] raw_sources/real_ffhq_01_center
+[skip] raw_sources/real_ffhq_01_band
+[skip] raw_sources/real_ffhq_02_center
+[run ] raw_sources/real_ffhq_02_band ...
+       done in 34.73 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=39.925 PSNR=12.734 SSIM=0.4133
+[skip] raw_sources/real_ffhq_03_center
+[skip] raw_sources/real_ffhq_03_band
+[skip] raw_sources/real_ffhq_04_center
+[run ] raw_sources/real_ffhq_04_band ...
+       done in 33.74 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=31.725 PSNR=15.253 SSIM=0.4159
+[skip] raw_sources/real_ffhq_05_center
+[skip] raw_sources/real_ffhq_05_band
+[skip] raw_sources/synthetic_01_center
+[skip] raw_sources/synthetic_01_band
+[skip] raw_sources/synthetic_02_center
+[run ] raw_sources/synthetic_02_band ...
+       done in 33.77 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=48.259 PSNR=11.78 SSIM=0.2041
+[skip] raw_sources/synthetic_03_center
+[skip] raw_sources/synthetic_03_band
+[skip] raw_sources/synthetic_04_center
+[run ] raw_sources/synthetic_04_band ...
+       done in 33.69 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=38.935 PSNR=13.591 SSIM=0.3147
+[skip] raw_sources/synthetic_05_center
+[run ] raw_sources/synthetic_05_band ...
+       done in 33.85 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=36.59 PSNR=13.984 SSIM=0.3663
+[run ] visible_noise/gen0_center_noise010 ...
+       done in 33.79 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=14.931 PSNR=21.788 SSIM=0.6427
+[run ] visible_noise/gen0_center_noise025 ...
+       done in 33.66 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=16.848 PSNR=21.132 SSIM=0.4545
+[run ] visible_noise/gen0_center_noise050 ...
+       done in 33.65 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=21.22 PSNR=19.55 SSIM=0.2845
+[run ] visible_noise/gen2_band_noise025 ...
+       done in 33.61 s | calls=250 | peak=1645.8 MB | vis_max=0 | MAE=13.021 PSNR=23.108 SSIM=0.4373
+ALL DONE

@@ -1,0 +1,7 @@
+Device: cuda
+NVIDIA GeForce RTX 5070 Laptop GPU
+Project: D:\hyxww\我的大学\学习为本\class_python\project2 
+Weights: D:\hyxww\我的大学\学习为本\class_python\project2\weights\celeba256_250000.pt 
+Output: D:\hyxww\我的大学\学习为本\class_python\project2\outputs
+Parameters: 552814086
+saved D:\hyxww\我的大学\学习为本\class_python\project2\outputs\repaint\process elapsed 37.4 s

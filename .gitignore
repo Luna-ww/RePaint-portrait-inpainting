@@ -1,0 +1,22 @@
+# Local environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.vscode/
+
+# Large model weights: download them separately from the official course source
+weights/
+
+# Generated backup copies and outdated working notes
+outputs/backup/
+docx/experiment-plan.md
+
+# LaTeX build intermediates (report.tex and report.pdf are kept)
+docx/*.aux
+docx/*.fdb_latexmk
+docx/*.fls
+docx/*.log
+docx/*.out
+docx/*.synctex.gz
+docx/*.xdv
+

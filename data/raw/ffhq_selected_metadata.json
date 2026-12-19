@@ -1,0 +1,139 @@
+{
+  "source_repository": "https://github.com/NVlabs/ffhq-dataset",
+  "source_commit": "4826aa6ea77aa7f1a7802b938ed7c40afb985cda",
+  "metadata_file": "ffhq-dataset-v2.json",
+  "metadata_gdrive_id": "16N0RV4fHI6joBuKbQAoG34V_cQk7vxSA",
+  "accessed": "2026-12-19",
+  "selected": [
+    {
+      "local_file": "real_ffhq_01.png",
+      "ffhq_index": 52069,
+      "category": "training",
+      "metadata": {
+        "photo_url": "https://www.flickr.com/photos/peacecorps/5924494999/",
+        "photo_title": "IMG_1536",
+        "author": "Peace  Corps",
+        "country": "",
+        "license": "United States Government Work",
+        "license_url": "http://www.usa.gov/copyright.shtml",
+        "date_uploaded": "2011-07-11",
+        "date_crawled": "2018-10-10"
+      },
+      "image": {
+        "file_url": "https://drive.google.com/uc?id=1JtO84Vb2C8sSZ2_KKfdWxoeKoILiJM3O",
+        "file_path": "images1024x1024/52000/52069.png",
+        "file_size": 1233974,
+        "file_md5": "40e0eef34ea1bb70e39dd8dfe6fcfdf1",
+        "pixel_size": [
+          1024,
+          1024
+        ],
+        "pixel_md5": "602f2c44a979ae7042e5e053743cd2a8"
+      }
+    },
+    {
+      "local_file": "real_ffhq_02.png",
+      "ffhq_index": 40860,
+      "category": "training",
+      "metadata": {
+        "photo_url": "https://www.flickr.com/photos/duyloc/38808803411/",
+        "photo_title": "DSC_4790",
+        "author": "Lộc Phạm",
+        "country": "",
+        "license": "Public Domain Dedication (CC0)",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "date_uploaded": "2017-12-03",
+        "date_crawled": "2018-10-10"
+      },
+      "image": {
+        "file_url": "https://drive.google.com/uc?id=1gPOWnGcIwEDJUduS3IG7mQuqqwOgJwpp",
+        "file_path": "images1024x1024/40000/40860.png",
+        "file_size": 1306742,
+        "file_md5": "325674b694e6426bfbb1b65b5fe7f359",
+        "pixel_size": [
+          1024,
+          1024
+        ],
+        "pixel_md5": "614932d493dab954a2f1a47e6ccfe9e9"
+      }
+    },
+    {
+      "local_file": "real_ffhq_03.png",
+      "ffhq_index": 43941,
+      "category": "training",
+      "metadata": {
+        "photo_url": "https://www.flickr.com/photos/131514708@N02/16833637438/",
+        "photo_title": "Jeffrey Hartsough, Sherman Oaks Resident",
+        "author": "Carolyn Ramsay",
+        "country": "",
+        "license": "Public Domain Mark",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "date_uploaded": "2015-04-03",
+        "date_crawled": "2018-10-10"
+      },
+      "image": {
+        "file_url": "https://drive.google.com/uc?id=1MUm36uWIx6gx2wh1hWotAsGSA9wdQx2D",
+        "file_path": "images1024x1024/43000/43941.png",
+        "file_size": 1372162,
+        "file_md5": "3f4d18d47e6add286ad78452b325d5f2",
+        "pixel_size": [
+          1024,
+          1024
+        ],
+        "pixel_md5": "1157bd4687fe72805c5e4bfcdca695d9"
+      }
+    },
+    {
+      "local_file": "real_ffhq_04.png",
+      "ffhq_index": 19936,
+      "category": "training",
+      "metadata": {
+        "photo_url": "https://www.flickr.com/photos/140017805@N02/41324494354/",
+        "photo_title": "IMG_0403",
+        "author": "Ethan Wells",
+        "country": "",
+        "license": "Public Domain Mark",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "date_uploaded": "2018-05-11",
+        "date_crawled": "2018-10-10"
+      },
+      "image": {
+        "file_url": "https://drive.google.com/uc?id=1dKkDUoj_Qi7m2tSd4IpH0xzErThlrFzH",
+        "file_path": "images1024x1024/19000/19936.png",
+        "file_size": 1195084,
+        "file_md5": "ed9de93a6ee86d6c333a5089d5ae6f0b",
+        "pixel_size": [
+          1024,
+          1024
+        ],
+        "pixel_md5": "8f2e1ff060e8ea9d947fe38ad3247b04"
+      }
+    },
+    {
+      "local_file": "real_ffhq_05.png",
+      "ffhq_index": 14345,
+      "category": "training",
+      "metadata": {
+        "photo_url": "https://www.flickr.com/photos/donnelkr/5214632416/",
+        "photo_title": "DSC_7790",
+        "author": "Kristen Donnelly",
+        "country": "",
+        "license": "Attribution License",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "date_uploaded": "2010-11-28",
+        "date_crawled": "2018-10-10"
+      },
+      "image": {
+        "file_url": "https://drive.google.com/uc?id=1WWLDIrKqOxjxEDVBLDCSgtCl6OT-jZcE",
+        "file_path": "images1024x1024/14000/14345.png",
+        "file_size": 1574599,
+        "file_md5": "3ce3078e9b390af5e788bd572dca6d58",
+        "pixel_size": [
+          1024,
+          1024
+        ],
+        "pixel_md5": "a452e2631d660633ef08ca261c8439a8"
+      }
+    }
+  ]
+}
