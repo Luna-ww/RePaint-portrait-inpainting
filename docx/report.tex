@@ -3,6 +3,7 @@
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{booktabs,array,longtable,tabularx}
 \usepackage{caption,subcaption}
 \usepackage{enumitem}
@@ -29,8 +30,8 @@
 }
 \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
 
-\title{基于RePaint的人像修复实验}
-\author{胡语轩\qquad 学号：525071910004}
+\title{基于RePaint的人像修复实验报告}
+\author{胡语轩\qquad 525071910004}
 \date{2026 年 12 月}
 
 \begin{document}
@@ -40,8 +41,8 @@
 \addcontentsline{toc}{section}{写在前面}
 
 \begin{enumerate}
-  \item 本报告主要记录我在阅读课程 Notebook、调研图像修复方法和探索实验设计过程中的问题与想法，也展示最终完成的实验及结果。报告不只罗列分数，而是尽量说明“为什么做这项实验、看到了什么、由此能得出什么结论”。
-  \item 为方便老师检查、也方便以后回看这份作业，项目最终整理为下面的结构。Notebook 只保留课程原始模板和完成实验后的工作版；本地虚拟环境、模型权重、缓存、备份和 LaTeX 中间文件不放进公开仓库。
+  \item 本报告主要记录我在阅读课程 Notebook、调研图像修复方法和探索实验设计过程中的问题与想法，同时展示最终完成的实验及结果。
+  \item 为方便老师检查和我以后（可能）回看这份作业，项目最终整理为下面的结构。
 \end{enumerate}
 
 \begin{lstlisting}[basicstyle=\ttfamily\scriptsize,language={}]
@@ -49,8 +50,8 @@ project2/
 |-- README.md                       项目说明、结果摘要与复现命令
 |-- requirements.txt                Python / PyTorch 依赖
 |-- .gitignore                      排除虚拟环境、权重、缓存和编译中间文件
-|-- official-template.ipynb         课程原始模板（保持原样）
-|-- portrait-inpainting.ipynb       最终 Notebook（模型、生成、RePaint 与汇总）
+|-- official-template.ipynb         课程原始模板
+|-- portrait-inpainting.ipynb       最终提交 Notebook
 |-- repaint.py                      RePaint、路径日程、掩码回注与重采样
 |-- evaluation.py                   可见区误差与缺失区 MAE/RMSE/PSNR/SSIM
 |-- run_experiments.py              78 次实验的配置与批处理入口
@@ -82,14 +83,14 @@ project2/
 `-- weights/                       本地单独下载的 .pt 权重（不纳入 Git）
 \end{lstlisting}
 
-\noindent 其中 \code{weights/celeba256_250000.pt} 约 2.1 GB，且来源于课程与 RePaint 官方工作，不直接上传到 GitHub；其放置方法在根目录 README 中说明。\code{.venv/}、\code{__pycache__/}、\code{.vscode/}、\code{outputs/backup/} 和 LaTeX 的 \code{.aux/.log/.xdv} 等也由 \code{.gitignore} 排除。
+\noindent 其中 \code{weights/celeba256_250000.pt} 约 2.1 GB 不直接上传到 GitHub。\code{.venv/}、\code{__pycache__/}、\code{.vscode/}、\code{outputs/backup/} 和 LaTeX 的 \code{.aux/.log/.xdv} 等也由 \code{.gitignore} 排除。
 
 \begin{enumerate}\setcounter{enumi}{2}
-  \item 完整项目亦可见本人的 GitHub 仓库：
-  \url{https://github.com/luna-ww/RePaint-portrait-inpainting}。仓库保留可复现代码、数据与许可、结果图和报告；较大的模型权重需要按 README 从官方入口另行取得。
+  \item 完整项目亦可见本人 GitHub 仓库：
+  \href{https://github.com/luna-ww/RePaint-portrait-inpainting}{luna-ww/RePaint-portrait-inpainting}。仓库保留可复现代码、数据与许可、结果图和报告；较大的模型权重需要按 README 从官方入口另行取得。
 \end{enumerate}
 
-\section{调研现有方法，选择主要的复现基线}
+\section{\texorpdfstring{调研\&选择复现基线}{调研和选择复现基线}}
 
 \subsection{候选方法调研与取舍}
 
@@ -98,7 +99,7 @@ project2/
 \begin{table}[htbp]
   \centering
   \small
-  \caption{相关方法的代表性路线与适用性比较。}
+  \caption{相关方法的代表性路线与适用性比较}
   \label{tab:survey}
   \begin{tabularx}{\linewidth}{p{0.14\linewidth}p{0.25\linewidth}XX}
     \toprule
@@ -107,41 +108,43 @@ project2/
     RePaint \cite{lugmayr2022repaint} &
     在每个反向步骤中把可见区域加噪到同一水平并拼回；可配合时间重采样 &
     直接复用无条件 DDPM；免训练；不改网络；支持任意掩码；结果多样 &
-    每步多一次拼接；重采样会增加数倍计算；基础版本可能有边界接缝；更擅长合理补全而非精确还原\\
+    每步多一次拼接；重采样会增加数倍计算；基础版本可能有边界接缝；更擅长\textbf{合理补全}而非精确还原\\
     DDNM \cite{wang2023ddnm} &
     在干净图像估计上做范围空间—零空间分解，可见部分由观测确定 &
     同样免训练；数据一致性有清楚的理论解释；支持线性逆问题 &
-    需适配 DDIM 日程与投影参数；官方代码不是为课程稀疏 DDPM 日程直接准备的，适合作为后续第二算法\\
+    需适配 DDIM 日程与投影参数\\
     DPS \cite{chung2023dps} / DiffPIR \cite{zhu2023diffpir} &
     将修复视作逆问题，通过后验梯度或即插即用优化引导扩散 &
     对可见区带噪、一般逆问题更灵活；不必局限于二值掩码 &
-    DPS 通常要穿过网络求梯度，8 GB 显存和调参压力较大；DiffPIR 也需较复杂的日程适配，不适合作为第一基线\\
+    DPS 通常要穿过网络求梯度，我的电脑显存和调参压力较大；DiffPIR 也需较复杂的日程适配\\
     SDEdit \cite{meng2022sdedit} &
     把引导图加噪到中间时刻，再从该状态反向去噪 &
     实现简单；适合分析“加噪强度—真实性—忠实度”权衡 &
-    本来不是严格掩码修复；直接使用会改动可见区域，只在最后贴回又可能出现接缝，因此更适合作为低成本辅助基线\\
+    本来不是严格掩码修复；直接使用会改动可见区域，只在最后贴回又可能出现接缝，适合作为低成本辅助基线\\
     LaMa \cite{suvorov2022lama} / MAT \cite{li2022mat} &
     在大量图像和掩码上训练专用前馈修复网络 &
     LaMa 推理快、对大洞和纹理延续很强；MAT 用掩码感知 Transformer 建模长程结构 &
-    要引入另一套权重、训练分布和旧环境；单次通常只给确定性结果，且无法归因于课程扩散先验。适合作为外部强基线而非主线\\
+    要引入另一套权重、训练分布和旧环境；单次通常只给确定性结果，且无法归因于课程扩散先验\\
     Telea 等传统方法 \cite{telea2004} &
     从边界向内做快速行进或沿等照度线传播颜色 &
     无参数、无需模型、极快、完全确定；适合细小划痕 &
-    大面积人脸缺少语义先验，容易变成模糊或色块；可作为“没有生成先验”的参照\\
+    大面积人脸缺少语义先验，容易变成模糊或色块\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-最终选择 \textbf{RePaint} 作为主要复现和适配基线。原因不是宣称它在所有任务上都是最新或最强，而是它与本项目最匹配：课程权重是无条件人像扩散模型，网络没有掩码条件输入，而 RePaint 恰好只改推理循环，不重新训练模型，也就能把研究重点集中在“可见信息如何进入扩散过程”。实验目标是完成方法适配、系统评价其能力边界，而不是把已有 RePaint 说成自己发明的新算法。
+最终选择 \textbf{RePaint} 作为主要复现和适配基线，它与本项目最匹配。
 
 \subsection{RePaint 原理}
+
+\paragraph{此部分借助AI完成理解和学习。}
 
 \paragraph{无条件扩散先验。}给定干净图像 $x_0$，前向过程按噪声日程得到
 \begin{equation}
   x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon,
   \qquad \epsilon\sim\mathcal N(0,I).
 \end{equation}
-课程 U-Net 接收带噪图和训练时间编号，预测噪声 $\epsilon_\theta(x_t,t)$ 以及采样方差参数。反向一步可以由 $x_t$ 和噪声估计得到干净图像估计 $\hat x_0$，再按 DDPM 转移公式算出下一状态。原模型只负责“生成得像人像”，并不知道哪些像素必须等于输入。
+课程 U-Net 接收带噪图和训练时间编号，预测噪声 $\epsilon_\theta(x_t,t)$ 以及采样方差参数。反向一步可以由 $x_t$ 和噪声估计得到干净图像估计 $\hat x_0$，再按 DDPM 转移公式算出下一状态。
 
 \paragraph{把可见图像注入同一条噪声日程。}RePaint 的关键是让可见图像也按相同前向分布加噪。对下一时间步 $t-1$，从输入的可见像素构造
 \begin{equation}
@@ -156,36 +159,29 @@ project2/
           +(1-M)\odot x^{\mathrm{gen}}_{t-1}.
   \label{eq:merge}
 \end{equation}
-本项目固定约定 $M=1$ 为可见、$M=0$ 为缺失。最后一步直接使用未加噪的可见像素，因此输出在可见区应与输入完全相同。这里的条件化不进入 U-Net 的网络结构，而是在每个采样状态上执行；模型参数始终冻结。
+约定 $M=1$ 为可见、$M=0$ 为缺失。最后一步直接使用未加噪的可见像素，因此输出在可见区应与输入完全相同。这里的条件化不进入 U-Net 的网络结构，只在每个采样状态上执行；模型参数始终冻结。
 
 \paragraph{重采样。}只用式~\eqref{eq:merge} 时，模型生成内容可能没有充分适应可见邻域。RePaint 在反向路径中周期性从较低噪声状态重新加噪到较高状态，再走一遍局部去噪路径，使已生成内容多次有机会与周围协调。本项目把 \code{jump_length=10} 作为每段长度，用 $r$ 表示每段往返遍数：$r=1$ 是基础版本，$r=2,4,10$ 增加模型调用与时间。官方实现面向 1000 步日程，而本项目使用 Notebook 的 250 档稀疏日程，因此同时维护“日程数组下标”和“模型原始时间编号”，并重新构造与 \code{make_schedule()} 一致的路线。
 
-\paragraph{理解与核对。}阅读 RePaint 原论文、官方代码和 DDPM 公式后，我借助 AI 编程助手把公式解释为上面的状态合并过程，又把它对应到 \code{repaint.py} 的实际代码。AI 的作用是帮助梳理和实现；判断依据仍是论文、公开代码以及可复现实验。图~\ref{fig:route} 是 $r=1$ 与 $r=2$ 的路径示意，图~\ref{fig:process} 是从真实修复过程中截出的状态，可见区域起初带噪，随后逐档变清晰。
+\paragraph{理解与核对。}AI 帮助梳理和实现：阅读 RePaint 原论文、官方代码和 DDPM 公式，把公式解释为上面的状态合并过程，把它对应到 \code{repaint.py} 的实际代码。图~\ref{fig:route} 是 $r=1$ 与 $r=2$ 的路径示意，可与上面的重采样说明对照阅读。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.88\linewidth]{fig_route.png}
   \caption{RePaint 的反向与回跳日程。$r=1$ 单调下降；$r=2$ 在局部区段回跳后重新去噪。模型时间与累计信号系数必须跟随同一条路径。}
   \label{fig:route}
 \end{figure}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.80\linewidth]{fig_process.png}
-  \caption{\code{image_00_center}、seed=1000 的真实中间状态。每一档都重新注入与该噪声水平一致的可见像素，最终再变干净。}
-  \label{fig:process}
-\end{figure}
-
 \section{基于RePaint开展实验}
 
-\subsection{实验之前：先明确怎样量化评价}
+\subsection{实验前：明确怎样量化评价}
 
-回顾 Notebook 要求讨论的问题后，我发现“图像还原的质量如何评价”必须先明确，否则无法判断后续改进是否真的有效。因此我先向 AI 询问评价思路，并最终采用“分层、多指标”的方案，而不是用一个总分替代所有判断。原则是所有参考图指标只在掩码为 0 的缺失区域计算，不能把大片人为保留的可见区算进去抬高分数。
+回顾 Notebook 要求讨论的问题，我发现需要明确图像还原的质量如何评价，否则无法判断是否进行后续改进、算法是否真的有效。因此我向 AI 询问评价思路，瞄准三个不同问题：可见区是否被破坏、缺失区离隐藏参考有多近、同一输入允许多少种合理结果，最终使用评价指标如下表~\ref{tab:metrics}。
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption{本实验采用的评价指标。MAE、MSE 等均按 0--255 像素值计算并覆盖 RGB 通道。}
+  \caption{本实验采用的评价指标。MAE、MSE 等均按 0--255 像素值计算并覆盖 RGB 通道}
   \label{tab:metrics}
   \begin{tabularx}{\linewidth}{p{0.16\linewidth}p{0.32\linewidth}X}
     \toprule
@@ -202,28 +198,21 @@ project2/
   \end{tabularx}
 \end{table}
 
-这些指标回答三个不同问题：可见区是否被破坏、缺失区离隐藏参考有多近、同一输入允许多少种合理结果。图~\ref{fig:error-paired} 用配对连线展示主实验全部案例，图~\ref{fig:error-maps} 则把误差还原到像素位置，避免只看平均分。
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.96\linewidth]{fig_error_maps.png}
-  \caption{缺失区误差的可视化。前三列是参考图、遮挡输入和 RePaint 输出，最右列是只在缺失位置绘制的 RGB 平均绝对误差；色标上限为 160。来源越偏离模型分布，缺失区热图越亮。}
-  \label{fig:error-maps}
-\end{figure}
+图~\ref{fig:error-paired} 用配对连线展示主实验全部案例；后面实验六还会把误差还原到像素位置，用绝对误差热图观察错误集中在脸上哪些区域。
 
 \subsection{实验设置}
 
-实验使用 RTX 5070 Laptop GPU（8 GB）、PyTorch 2.11.0+cu128、batch size 1。采样沿用 Notebook 的 250 个日程时间点；RePaint 参数为 \code{jump_length=10}。共使用 14 张 256$\times$256 完整参考图：
+实验使用我的本地电脑配置 RTX 5070 Laptop GPU（8 GB）、PyTorch 2.11.0+cu128、batch size 1。采样沿用 Notebook 的 250 个日程时间点；RePaint 参数为 \code{jump_length=10}。共使用 14 张 256$\times$256 完整参考图：
 \begin{itemize}
   \item 4 张课程模型无条件生成的人像（seed 20261205--20261208），与修复先验同源；
   \item 5 张 FFHQ 真实公开人像，来自与模型训练集不同的真实照片；
   \item 5 张 CC BY 4.0 许可的公开 AI 合成人像（Stable Diffusion Face Dataset），构图、脸部占比、光照和质感与 CelebA-HQ 更不同。
 \end{itemize}
-所有修复使用独立评价种子 1000 起，未复用参考图的生成种子。78 次运行都只把 \code{observed} 与 \code{known_mask} 传给 \code{repaint.repaint()}，完整参考图仅用于制作样例和事后计算指标；78 次的可见区最大绝对差全部为 0。下面按实验目的汇报。
+
 
 \subsection{实验一：RePaint 是否真的利用了可见信息}
 
-先比较基础 RePaint（$r=1$）与“无条件生成一张新人脸，再把可见像素直接贴回”的基线。4 张生成图各有中央和横条两种遮挡，共 8 个配对案例。
+比较基础 RePaint（$r=1$）与“无条件生成一张新人脸，把可见像素直接贴回”的基线。4 张生成图各有中央和横条两种遮挡，共 8 个配对案例。
 
 \begin{table}[htbp]
   \centering
@@ -242,37 +231,37 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.96\linewidth]{fig_compare.png}
-  \caption{两个代表案例。左：参考图；中：先生成再贴回，新脸与周边发丝、肤色、脸型脱节；右：基础 RePaint，上下文较协调。}
+  \caption{两个代表案例。左：参考图；中：先生成再贴回，新脸与周边发丝、肤色、脸型脱节；右：基础 RePaint，上下文较协调}
   \label{fig:compare}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{fig_error_paired.png}
-  \caption{8 个配对案例的缺失区误差。每条线连接同一图片、同一掩码下的基线终点和 RePaint 终点。8/8 案例的 MAE 都下降、PSNR 与 SSIM 都上升。}
+  \caption{8 个配对案例的缺失区误差。每条线连接同一图片、同一掩码下的基线终点和 RePaint 终点。8/8 案例的 MAE 都下降、PSNR 与 SSIM 都上升}
   \label{fig:error-paired}
 \end{figure}
 
-结果：基础 RePaint 的总体平均 MAE/PSNR/SSIM 为 19.33 / 19.45 dB / 0.629，基线为 87.82 / 8.36 dB / 0.318；图~\ref{fig:error-paired} 中 8 条连线全部朝更好方向移动，且基础 RePaint 只比无条件生成多约 1.2 秒/张。说明逐步回注确实把模型生成限制在人像上下文附近，而不是独立抽一张脸；这也对应课程问题 1。由于参考图本身由同一模型生成，这组结果只是必要条件，不能单独证明真实照片上同样有效。
+结果：基础 RePaint 的总体平均 MAE/PSNR/SSIM 为 19.33 / 19.45 dB / 0.629，基线为 87.82 / 8.36 dB / 0.318；图~\ref{fig:error-paired} 中 8 条连线全部朝更好方向移动，且基础 RePaint 只比无条件生成多约 1.2 秒/张。说明逐步回注确实把模型生成限制在人像上下文附近，而不是独立抽一张脸；这也对应问题 1。
 
 \subsection{实验二：同一遮挡是否存在多个合理解}
 
 固定 \code{image_00_center} 和 \code{image_02_band}，只改变评价种子 1000--1003；又对 \code{image_00} 的 small、center、large 三档面积各跑 4 个种子，统计缺失区两两平均差、逐像素标准差和可见区差。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{fig_seeds.png}
-  \caption{固定输入只换种子。最右列是四张结果的逐像素标准差热图；差异只在缺失矩形内，可见区标准差为 0。}
+  \caption{固定输入只换种子}
   \label{fig:seeds}
 \end{figure}
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption{遮挡面积与多解程度。每组 4 个种子；两两差和像素标准差只统计缺失区，单位均为 0--255 灰度级。}
+  \caption{遮挡面积与多解程度}
   \label{tab:seeds}
   \begin{tabular}{lcccc}
     \toprule
@@ -286,11 +275,11 @@ project2/
   \end{tabular}
 \end{table}
 
-结果：不同 seed 下眼睛、眉形、鼻翼和脸型可以改变，但所有结果的可见区完全相同。小遮挡的结果彼此接近，39.06\% 大面积遮挡的离散度约为小遮挡的三倍。最直观的原因是更多缺失像素意味着更少观测约束；带噪、低清晰度或不同背景还会增加不确定性。因此 $x_0$ 不唯一，模型输出应叫“一个可行补全”。随机性来自初始高斯噪声、反向转移噪声、可见区逐步加噪的噪声和回跳时的噪声；同一种子独立重复的 PNG 哈希完全相同，固定 seed 可以得到可复现的单解，但这不等于该解就是原图。这也回答了课程问题 2、3。
+结果：不同 seed 下眼睛、眉形、鼻翼和脸型可以改变，但所有结果的可见区完全相同。小遮挡的结果彼此接近，39.06\% 大面积遮挡的离散度约为小遮挡的三倍。最直观的原因是更多缺失像素意味着更少观测约束；带噪、低清晰度或不同背景还会增加不确定性。\textbf{因此 $x_0$ 不唯一，模型输出为“一个可行补全”}。随机性来自初始高斯噪声、反向转移噪声、可见区逐步加噪的噪声和回跳时的噪声；同一种子独立重复的 PNG 哈希完全相同，固定 seed 可以得到可复现的单解，但这不等于该解就是原图。这也回答了课程问题 2、3。
 
 \subsection{实验三：遮挡面积和位置怎样影响结果}
 
-在 \code{image_00}、\code{image_02} 上比较 6 种通用矩形：small（6.25\%）、eyes（7.03\%）、band（16.41\%）、side（16.41\%）、center（19.14\%）和 large（39.06\%）。
+在 \code{image_00}、\code{image_02} 上比较 6 种通用矩形：small（6.25\%）、eyes（7.03\%）、band（16.41\%）、side（16.41\%）、center（19.14\%）和 large（39.06\%）。实验结果和示意图如下。
 
 \begin{table}[htbp]
   \centering
@@ -317,23 +306,23 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{fig_masks.png}
   \caption{上排为白可见、黑缺失的六种掩码；下两排为 \code{image_00}、\code{image_02} 的修复结果及缺失区指标。}
   \label{fig:masks}
 \end{figure}
 
-结果：面积从 6.25\% 扩大到 39.06\% 时，两张图的 PSNR 均下降约 4--5 dB，SSIM 和种子离散度也变差。位置并不是面积的附属变量：同样 16.41\% 时，\code{image_02} 上横条为 23.91 dB、偏侧方块为 20.50 dB；而较小的 \code{eyes} 因位于高频五官附近，在 \code{image_00} 上 SSIM 只有 0.583。说明“遮得更大”和“遮到关键结构或破坏轮廓”是两种不同困难。PSNR 下降还包含解更不唯一、无法恰好猜中参考像素的成分，不能简单理解为每一张都更不像人脸。
+从结果可以看出，准确度与面积大小有关、与关键结构有关。
 
-\subsection{实验四：语义遮挡——同样约 3.1\% 面积时，遮哪里更重要吗}
+\subsection{实验四：语义遮挡}
 
-固定矩形不能精确代表具体五官，因此我查看两张生成图的实际位置，手工标注画面右侧眼部区域、鼻子和嘴巴三块掩码，每块约 2048 像素、缺失 3.12\%--3.15\%。这样位置改变而面积几乎不变。
+从实验三得到启发，我尝试研究同样面积时，遮哪里是否对结果准确度产生影响。因此我查看两张生成图的实际位置，手工标注画面右侧眼部区域、鼻子和嘴巴三块掩码。
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption{语义部位遮挡结果（基础 RePaint，$r=1$）。}
+  \caption{语义部位遮挡结果（基础 RePaint，$r=1$）}
   \label{tab:semantic}
   \begin{tabular}{llccc}
     \toprule
@@ -350,34 +339,34 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{subfigure}[b]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{fig_semantic_masks.png}
-    \caption{手工核对的遮挡位置。}
+    \caption{遮挡位置}
     \label{fig:semantic-masks}
   \end{subfigure}\hfill
   \begin{subfigure}[b]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{fig_semantic_results.png}
-    \caption{对应修复结果。}
+    \caption{对应修复结果}
     \label{fig:semantic-results}
   \end{subfigure}
-  \caption{面积近似相同的语义遮挡对照。}
+  \caption{面积近似相同的语义遮挡对照}
   \label{fig:semantic}
 \end{figure}
 
-结果：\code{image_00} 遮鼻子为 28.09 dB，遮嘴巴只有 16.08 dB、SSIM 0.275；\code{image_02} 三种部位却都在约 21--22.43 dB。可见部位本身并不能决定难度，左右上下仍可见的嘴角、牙齿、笑容、轮廓等线索也会限制解空间。该实验只包含两张图和每类一个种子，结论是“语义位置和具体上下文共同影响结果”，不能宣称鼻子、嘴巴或眼睛存在普遍固定的难度顺序。
+由结果可见，准确度是语义位置和具体上下文共同影响结果，这里还不能看出鼻子、嘴巴或眼睛存在普遍固定的难度顺序。
 
 \subsection{实验五：可见区域本身带噪会怎样}
 
-在 \code{image_00_center} 的可见区叠加 $\sigma=10,25,50$ 的高斯噪声，并在 \code{image_02_band} 做一个 $\sigma=25$ 对照。参考图保持干净，只评价输出缺失区离干净参考多远。
+在 \code{image_00_center} 的可见区叠加 $\sigma=10,25,50$ 的高斯噪声，并在 \code{image_02_band} 做一个 $\sigma=25$ 对照，评价输出缺失区离干净参考多远。
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption{可见区噪声实验（$r=1$）。$\sigma$ 使用 0--255 像素值单位。}
+  \caption{可见区噪声实验（$r=1$）}
   \label{tab:noise}
   \begin{tabular}{lccccc}
     \toprule
@@ -393,23 +382,23 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\linewidth]{fig_noise.png}
-  \caption{带噪输入与修复结果。可见区颗粒被原样保留，说明本方法约束是精确复制，并不负责去噪。}
+  \caption{带噪输入与修复结果。可见区颗粒被原样保留，说明本方法约束是精确复制，并不负责去噪}
   \label{fig:noise}
 \end{figure}
 
-结果：$\sigma=10,25$ 时缺失区 PSNR 只比干净输入低约 0.1--0.8 dB，说明邻域轻微变差时仍能保持基本结构；$\sigma=50$ 时 PSNR 下降 2.4 dB、SSIM 下降更明显。需要区分两种变化：缺失区结果仍有合理五官，真正严重退化的是被硬约束保留的可见区；如果希望连可见区一起去噪，应改用软数据一致性或先做去噪预处理，而不是声称 RePaint 能去噪。
+结果：$\sigma=10,25$ 时缺失区 PSNR 只比干净输入低约 0.1--0.8 dB，说明邻域轻微变差时仍能保持基本结构；$\sigma=50$ 时 PSNR 下降 2.4 dB、SSIM 下降更明显。
 
 \subsection{实验六：图片来源变化与模型先验偏差}
 
-保持同一套参数，比较 4 张模型生成图、5 张 FFHQ 真实照片、5 张 CC BY 4.0 的 SDXL 合成照片，每张做中央和横条两种遮挡，共 28 个来源相关案例（其中生成组复用主实验的 8 个）。
+保持同一套参数，比较 4 张模型生成图、5 张 FFHQ 真实照片、5 张 CC BY 4.0 的 SDXL 合成照片，每张做中央和横条两种遮挡，共 28 个来源相关案例。
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption{不同来源的平均结果（基础 RePaint，$r=1$）。每张图都会记录完整逐案例指标，完整 20 条外部图结果见 \code{results.json}。}
+  \caption{不同来源的平均结果（基础 RePaint，$r=1$）。每张图都会记录完整逐案例指标，完整 20 条外部图结果见 \code{results.json}}
   \label{tab:domain}
   \begin{tabular}{llccc}
     \toprule
@@ -425,14 +414,21 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{fig_domain_metrics.png}
-  \caption{三种来源的逐案例指标。每个符号是一张独立图片，横线为组内均值；FFHQ 内部差异大，SDXL 组整体偏低。}
+  \caption{三种来源的逐案例指标。每个符号是一张独立图片，横线为组内均值；FFHQ 内部差异大，SDXL 组整体偏低}
   \label{fig:domain-metrics}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\linewidth]{fig_error_maps.png}
+  \caption{缺失区误差的可视化。前三列是参考图、遮挡输入和 RePaint 输出，最右列是只在缺失位置绘制的 RGB 平均绝对误差；色标上限为 160。来源越偏离模型分布，缺失区热图越亮。}
+  \label{fig:error-maps}
+\end{figure}
+
+\begin{figure}[H]
   \centering
   \begin{subfigure}[b]{0.49\linewidth}
     \centering
@@ -450,7 +446,7 @@ project2/
   \label{fig:external}
 \end{figure}
 
-结果：同源生成组最好；FFHQ 中央遮挡平均 18.23 dB，但个体差异很大，有的接近成功，有的肤色变浅、眼型或脸型偏移；SDXL 合成组平均只有约 12 dB，多个案例明显失败。图~\ref{fig:external} 中可看到头发和脸被拼碎、油画式涂抹、凭空增加眼镜等。这说明模型先验主要来自 CelebA-HQ 式对齐、居中、头部占比接近的肖像；对外部数据中不同的脸部占比、位置、姿态、表情、背景和风格没有可靠适应能力。特别是 CC BY 组虽然图像质量高，但分布偏离模型熟悉范围，不能把“高分辨率”误解为“对模型容易”。
+结果：同源生成组最好；FFHQ 中央遮挡平均 18.23 dB，但个体差异很大，有的接近成功，有的肤色变浅、眼型或脸型偏移；SDXL 合成组平均只有约 12 dB，多个案例明显失败。图~\ref{fig:external} 中可看到头发和脸被拼碎、油画式涂抹、凭空增加眼镜等。这说明模型先验主要来自 CelebA-HQ 式对齐、居中、头部占比接近的肖像；对外部数据中不同的脸部占比、位置、姿态、表情、背景和风格没有可靠适应能力。
 
 \subsection{实验七：重采样是否改善质量，代价有多大}
 
@@ -459,7 +455,7 @@ project2/
 \begin{table}[htbp]
   \centering
   \small
-  \caption{重采样的代表性结果（\code{jump_length=10}）。}
+  \caption{重采样的代表性结果（\code{jump_length=10}）}
   \label{tab:resample}
   \begin{tabular}{lccccc}
     \toprule
@@ -476,7 +472,7 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.76\linewidth]{fig_resample.png}
   \caption{\code{image_00_center} 的 $r=1,2,4,10$ 结果与边界放大，以及 \code{image_01_band} 的 $r=1,4$。重采样不一定让参考指标单调上升，但能去掉部分边界接缝。}
@@ -488,7 +484,7 @@ project2/
 \begin{table}[htbp]
   \centering
   \small
-  \caption{\code{image_01_band} 的重采样稳定性（3 个种子，均值 $\pm$ 总体标准差）。}
+  \caption{\code{image_01_band} 的重采样稳定性（3 个种子，均值 $\pm$ 总体标准差）}
   \label{tab:stability}
   \begin{tabular}{lccccc}
     \toprule
@@ -500,32 +496,21 @@ project2/
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\linewidth]{fig_resample_stability.png}
-  \caption{\code{image_01_band} 三个种子的 $r=1$ 与 $r=4$ 配对图。$r=4$ 在 3/3 个种子上均提高 PSNR、SSIM，耗时约增至 4 倍。}
+  \caption{\code{image_01_band} 三个种子的 $r=1$ 与 $r=4$ 配对图。$r=4$ 在 3/3 个种子上均提高 PSNR、SSIM，耗时约增至 4 倍}
   \label{fig:stability}
 \end{figure}
 
-结果：对原本有接缝的 \code{image_01_band}，$r=4$ 在三个种子上都稳定改善，平均 PSNR 提高 2.74 dB、SSIM 提高 0.118，说明重采样确实帮助生成区域反复适应可见边界。但对 \code{image_00_center} 这样的较协调案例，$r=2,4$ 反而降低 PSNR/SSIM，$r=10$ 花 336 秒也没有恢复，因为重采样不提供新的隐藏信息，不能保证更接近原图。全部运行峰值显存约 1.65 GB，$r$ 增大主要增加时间而非显存。实际取舍是：只有在边界或纹理明显不协调、且愿意付出约 4 倍时间时才值得用中等 $r$，不应机械增大到 10。
+结果：对原本有接缝的 \code{image_01_band}，$r=4$ 在三个种子上都稳定改善，平均 PSNR 提高 2.74 dB、SSIM 提高 0.118，说明重采样确实帮助生成区域反复适应可见边界。但对 \code{image_00_center} 这样的较协调案例，$r=2,4$ 反而降低 PSNR/SSIM，$r=10$ 花 336 秒也没有恢复，因为重采样不提供新的隐藏信息，不能保证更接近原图。
 
-\subsection{结果回答：质量、可靠性与方法定位}
-
-综合上述实验，可以把“质量好”拆成三点：第一，可见区与输入严格一致，本实验 78/78 满足；第二，缺失区与完整参考图在像素和结构上接近，用 MAE、PSNR、SSIM 衡量，同源生成图通常较好，但一次结果仍存在身份和细节差异；第三，结果在视觉上自然且与上下文协调，需要看误差热图、面部结构和人工观察。三者不能互相替代，没有参考图时无法验证原来有没有某个细节，多种子结果相近也只说明先验较集中，不能排除系统性偏差。
-
-因此本项目完成的是“基于预训练先验的合理补全与系统评价”，不是任意图片上的身份恢复。它在主要分布内、遮挡不大时效果稳定；在分布外、遮挡大或遮住关键区域时会生成自然但错误的内容。
 
 \section{实验取舍和局限性}
 
-\paragraph{先验对图像位置与分布的假设。}模型是在 CelebA-HQ 式人脸数据上训练的人像先验，对头部在画面中的位置、尺度、姿态和背景没有显式的几何条件。实际实验中，模型生成组与头部规则对齐的 FFHQ 部分图片较稳定；但来源 CC BY 4.0 的 SDXL 合成组中，脸部占画面更大、位置和构图更多样，多处直接出现错位、涂抹或凭空增加墨镜，平均 PSNR 只有约 12 dB。原因不只是单纯“像素在画面里的坐标”，还叠加了光照、质感、背景、姿态与训练分布的差异。它说明先验会强烈把输入拉向熟悉的居中大头照，不能假定对任意位置、任意头像布局都通用。
+\paragraph{先验对图像位置与分布的假设。}模型是在 CelebA-HQ 式人脸数据上训练的人像先验，对头部在画面中的位置、尺度、姿态和背景没有显式的几何条件。实际实验中，模型生成组与头部规则对齐的 FFHQ 部分图片较稳定；但来源 CC BY 4.0 的 SDXL 合成组中，脸部占画面更大、位置和构图更多样，多处直接出现错位、涂抹或凭空增加墨镜，平均 PSNR 只有约 12 dB。原因叠加了光照、质感、背景、姿态与训练分布的差异。它说明此先验会强烈把输入拉向熟悉的居中大头照，不对任意位置、任意头像布局通用。
 
-\paragraph{参考指标与人类判断的局限。}PSNR、SSIM 衡量与单一参考图的接近程度，不等于人眼自然度；不同但同样合理的脸会因身份不同得到低分。本次没有加入 LPIPS 和 ArcFace 身份相似度，也不能用少量图片的 FID 做可靠判断。语义遮挡只做了两张图且每类一个种子，结论应视为案例观察。生成参考图与修复先验同源，也可能高估方法在真实照片上的表现，因此额外使用 FFHQ 与外部合成组检验分布外行为。
-
-\paragraph{硬约束与数据噪声的取舍。}式~\eqref{eq:merge} 保证可见像素完全不变，这是优点也是局限：输入可见区如果有噪声，输出会忠实保留噪声，不能同时去噪。若真实任务需要美化或去噪，必须把硬替换改成软数据一致性，并单独评估可见区改变是否合理。
-
-\paragraph{质量、多样性与计算成本。}基础 RePaint 每张约 34 秒、峰值显存约 1.65 GB，无需训练；随机种子能提供多个补全，大遮挡下离散度更大，但没有无需参考图就能判断哪一个等于原图的万能规则。重采样 $r=4$ 的耗时约为基础版 4 倍，在边界坏的 \code{image_01_band} 上三个种子一致改善，却不能普遍提高参考指标；$r=10$ 的时间约 336 秒且收益有限。实际应先看边界和质量，再决定是否重采样。
-
-\paragraph{可以继续尝试的方向。}一是 DDNM 这类同样免训练的投影方法，用更明确的数据一致性比较 RePaint；二是把硬替换改成带权数据一致性或 DPS/DiffPIR 的软引导，并以最终一步投影保证可见区精确；三是引入 LaMa 等成熟修复网络作外部对照；四是增加语义遮挡、图片和随机种子，并补充 LPIPS 与身份相似度。它们会提高研究完整度，但都需要额外实现或模型，不属于本轮已完成范围。
+\paragraph{参考指标与人类判断的局限。}PSNR、SSIM 衡量与单一参考图的接近程度，不等于人眼自然度；不同但同样合理的脸会因身份不同得到低分。这次语义遮挡只做了两张图且每类一个种子，结论有待考量。生成参考图与修复先验同源，也可能高估方法在真实照片上的表现，因此额外使用 FFHQ 与外部合成组检验分布外行为。
 
 \section{参考、数据来源与外部帮助}
 
@@ -535,7 +520,7 @@ project2/
   \item 完整参考图 \code{generated_00.png}--\code{generated_03.png} 由课程模型按 seed 20261205--20261208 生成，不是真人数据。
   \item 5 张 FFHQ 真实人像来自 NVIDIA 的 \url{https://github.com/NVlabs/ffhq-dataset}；逐图作者、Flickr 来源、许可与校验信息保存在 \code{data/raw/README.md} 和 \code{ffhq_selected_metadata.json}。
   \item 5 张合成人像来自 \url{https://github.com/tobecwb/stable-diffusion-face-dataset}，固定版本与逐文件来源见 \code{data/raw/README.md}，许可为 CC BY 4.0，原文见 \code{data/raw/LICENSE-CC-BY-4.0.txt}。
-  \item AI 编程助手参与了资料梳理、代码实现、调试、作图与 LaTeX 排版。作者选择研究范围并核对真实运行结果；报告中的全部数值均来自 \code{results.json}，没有用示意数字代替实验。
+  \item AI 编程助手参与了资料梳理、代码实现、调试、作图与 LaTeX 排版。我选择研究范围、领悟研究方法并核对真实运行结果。
 \end{itemize}
 
 \subsection{参考文献}
